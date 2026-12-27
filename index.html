@@ -1,0 +1,1922 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Manshi Birthday Garden</title>
+    <meta
+      name="description"
+      content="A self-contained 3D-shaded ASCII art animation of Marigold, a garden witch, growing a glowing birthday flower at dusk."
+    />
+    <meta property="og:title" content="Marigold's Birthday Garden" />
+    <meta
+      property="og:description"
+      content="A self-contained 3D-shaded ASCII art animation of Marigold, a garden witch, growing a glowing birthday flower at dusk."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      :root {
+        --bg-zenith: #07091b;
+        --bg-indigo: #0e112e;
+        --bg-dusk: #23163b;
+        --bg-horizon: #311d42;
+        --stage-border: rgba(176, 186, 238, 0.16);
+        --hint-color: rgba(186, 196, 236, 0.62);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 85% 52% at 68% 66%, rgba(128, 70, 96, 0.24), transparent 64%),
+          radial-gradient(ellipse 75% 48% at 22% 16%, rgba(56, 78, 152, 0.28), transparent 64%),
+          linear-gradient(
+            180deg,
+            var(--bg-zenith) 0%,
+            var(--bg-indigo) 48%,
+            var(--bg-dusk) 76%,
+            var(--bg-horizon) 100%
+          );
+        color: #d8ddf2;
+        font-family:
+          'JetBrains Mono', 'Fira Code', 'Cascadia Mono', ui-monospace, 'SFMono-Regular',
+          Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: manipulation;
+      }
+
+      .viewport {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100vh;
+        padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+          max(10px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+        gap: 8px;
+        cursor: pointer;
+        outline: none;
+      }
+
+      @supports (height: 100dvh) {
+        .viewport {
+          height: 100dvh;
+        }
+      }
+
+      .viewport:focus-visible .stage-wrap {
+        box-shadow:
+          0 0 0 2px rgba(255, 214, 130, 0.72),
+          0 28px 80px rgba(2, 3, 14, 0.68);
+      }
+
+      .stage-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.7em 0.85em;
+        border-radius: 10px;
+        border: 1px solid var(--stage-border);
+        background:
+          radial-gradient(ellipse 68% 44% at 68% 58%, rgba(255, 168, 108, 0.08), transparent 62%),
+          radial-gradient(ellipse 46% 36% at 18% 56%, rgba(255, 198, 118, 0.07), transparent 62%),
+          linear-gradient(
+            180deg,
+            rgba(7, 9, 26, 0.94) 0%,
+            rgba(12, 14, 38, 0.92) 48%,
+            rgba(32, 19, 50, 0.92) 56%,
+            rgba(11, 20, 26, 0.95) 100%
+          );
+        box-shadow:
+          0 28px 80px rgba(2, 3, 14, 0.66),
+          inset 0 1px 0 rgba(255, 232, 198, 0.06);
+      }
+
+      pre#scene {
+        margin: 0;
+        padding: 0;
+        font-family: inherit;
+        font-size: 13px;
+        line-height: 1.12;
+        letter-spacing: 0;
+        white-space: pre;
+        font-variant-ligatures: none;
+        tab-size: 2;
+      }
+
+      .probe {
+        position: fixed;
+        top: -9999px;
+        left: -9999px;
+        visibility: hidden;
+        pointer-events: none;
+        white-space: pre;
+        font-family: inherit;
+        line-height: 1.12;
+      }
+
+      .hint {
+        margin: 0;
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Helvetica, Arial, sans-serif;
+        font-size: 12px;
+        letter-spacing: 0.02em;
+        color: var(--hint-color);
+        text-align: center;
+        line-height: 1.35;
+      }
+
+      /* ── Sky & Atmospheric Depth ───────────────────────────── */
+      .s-far { color: #364070; }
+      .s-mid { color: #6776ad; }
+      .s-star { color: #b5c5f5; }
+      .s-star-b { color: #ffebb5; text-shadow: 0 0 6px rgba(255, 224, 142, 0.55); }
+      .s-moon-d { color: #303966; }
+      .s-moon-m { color: #c7b48b; }
+      .s-moon-b { color: #ffebb2; text-shadow: 0 0 10px rgba(255, 218, 128, 0.5); }
+      .s-cloud-d { color: #2b2d56; }
+      .s-cloud-m { color: #47477a; }
+      .s-cloud-r { color: #8c6e8e; }
+      .s-haze { color: #3d2c5a; }
+      .s-hill-f { color: #1f2242; }
+      .s-hill-n { color: #2c2d56; }
+      .s-tree { color: #1a283c; }
+      .s-tree-l { color: #2a4252; }
+
+      /* ── 3D Garden Courtyard & Props ───────────────────────── */
+      .g-fence-f { color: #3a3e63; }
+      .g-fence { color: #545982; }
+      .g-fence-w { color: #8b7a85; }
+      .g-gnd-0 { color: #142622; }
+      .g-gnd-1 { color: #1d3c2e; }
+      .g-gnd-2 { color: #2d5c43; }
+      .g-gnd-3 { color: #438259; }
+      .g-gnd-w { color: #7c8f58; }
+      .g-gnd-gold { color: #c49f5e; }
+      .g-fern-d { color: #1c3a2d; }
+      .g-fern { color: #326b49; }
+      .g-fern-l { color: #589c68; }
+      .g-stone-d { color: #3e455c; }
+      .g-stone { color: #676f8a; }
+      .g-stone-l { color: #959db8; }
+      .g-stone-w { color: #c4a482; }
+      .g-soil-0 { color: #302019; }
+      .g-soil-1 { color: #523629; }
+      .g-soil-2 { color: #7a513a; }
+      .g-soil-g { color: #d1965c; text-shadow: 0 0 6px rgba(255, 178, 92, 0.35); }
+      .g-wood-d { color: #4a332a; }
+      .g-wood { color: #745241; }
+      .g-lamp { color: #ffe494; text-shadow: 0 0 11px rgba(255, 200, 96, 0.78); }
+      .g-lamp-g { color: #ffb347; text-shadow: 0 0 8px rgba(255, 168, 72, 0.5); }
+
+      /* Side depth flowers */
+      .g-stem-d { color: #2a5d42; }
+      .g-stem { color: #4d9160; }
+      .g-fl-gold-d { color: #9e6b32; }
+      .g-fl-gold { color: #ffc05c; }
+      .g-fl-rose-d { color: #964e6c; }
+      .g-fl-rose { color: #ff94b6; }
+      .g-fl-coral { color: #ff8270; }
+      .g-fl-lav-d { color: #66589c; }
+      .g-fl-lav { color: #baa6ff; }
+
+      /* ── Hero 3D Birthday Flower ───────────────────────────── */
+      .f-seed { color: #f0c082; text-shadow: 0 0 6px rgba(255, 202, 120, 0.45); }
+      .f-stem-d { color: #2d6844; }
+      .f-stem-m { color: #4f9e65; }
+      .f-stem-l { color: #7ed188; }
+      .f-leaf-d { color: #2d6d48; }
+      .f-leaf-m { color: #54a66a; }
+      .f-leaf-l { color: #8ee095; }
+      .f-bud-d { color: #a84d56; }
+      .f-bud-l { color: #ffa078; text-shadow: 0 0 7px rgba(255, 148, 108, 0.38); }
+
+      /* Outer marigold petals (3D shaded ramp) */
+      .f-po-0 { color: #783a34; }
+      .f-po-1 { color: #bf6436; }
+      .f-po-2 { color: #f79d42; text-shadow: 0 0 6px rgba(255, 152, 66, 0.25); }
+      .f-po-3 { color: #ffd478; text-shadow: 0 0 9px rgba(255, 200, 102, 0.44); }
+
+      /* Mid coral-rose petals */
+      .f-pm-0 { color: #6e3048; }
+      .f-pm-1 { color: #b84d62; }
+      .f-pm-2 { color: #f57a7e; text-shadow: 0 0 7px rgba(255, 118, 122, 0.3); }
+      .f-pm-3 { color: #ffb9c9; text-shadow: 0 0 9px rgba(255, 178, 198, 0.42); }
+
+      /* Inner warm blush-gold petals */
+      .f-pi-0 { color: #9c4a46; }
+      .f-pi-1 { color: #de7e58; }
+      .f-pi-2 { color: #ffba76; text-shadow: 0 0 7px rgba(255, 178, 104, 0.36); }
+      .f-pi-3 { color: #ffe9b3; text-shadow: 0 0 10px rgba(255, 224, 150, 0.55); }
+
+      /* 3D Glowing Stamen Core */
+      .f-core-0 { color: #8c5220; }
+      .f-core-1 { color: #d68b2e; }
+      .f-core-2 { color: #ffcf5c; text-shadow: 0 0 9px rgba(255, 198, 72, 0.55); }
+      .f-core-3 { color: #fff6cf; text-shadow: 0 0 12px rgba(255, 236, 152, 0.78); }
+
+      /* ── Marigold (3D shaded + dynamic flower rim light) ───── */
+      .m-shadow-d { color: #0c141a; }
+      .m-shadow-m { color: #162229; }
+      .m-hat-d { color: #473873; }
+      .m-hat { color: #755fb0; }
+      .m-hat-l { color: #a792db; }
+      .m-hat-w { color: #d6a496; }
+      .m-band { color: #d97e38; }
+      .m-marigold { color: #ffc754; text-shadow: 0 0 7px rgba(255, 196, 78, 0.5); }
+      .m-hair-d { color: #7a3e2d; }
+      .m-hair { color: #b56648; }
+      .m-hair-l { color: #e0966e; }
+      .m-skin { color: #f7d0b5; }
+      .m-glass { color: #d9e6ff; }
+      .m-eye { color: #fff2ce; text-shadow: 0 0 6px rgba(255, 226, 152, 0.45); }
+      .m-dress-d { color: #5c3a6e; }
+      .m-dress { color: #8f5da8; }
+      .m-dress-w { color: #c4889a; }
+      .m-apron-d { color: #b8ab9e; }
+      .m-apron { color: #f0e6d8; }
+      .m-apron-w { color: #ffe9c7; }
+      .m-patch { color: #e38e50; }
+      .m-shoe { color: #7a5244; }
+      .m-can-d { color: #567387; }
+      .m-can { color: #9ec0d4; }
+      .m-can-l { color: #d6ecfa; }
+      .m-can-w { color: #f5dbb3; }
+
+      /* ── Particles & Magic ─────────────────────────────────── */
+      .p-ff-f { color: #9c8a44; }
+      .p-ff-m { color: #e8cf68; text-shadow: 0 0 7px rgba(242, 212, 92, 0.55); }
+      .p-ff-n { color: #fff099; text-shadow: 0 0 11px rgba(255, 234, 128, 0.85); }
+      .p-magic { color: #ffd473; text-shadow: 0 0 8px rgba(255, 206, 102, 0.65); }
+      .p-magic-w { color: #fff5d6; text-shadow: 0 0 10px rgba(255, 242, 198, 0.85); }
+      .p-boom-w { color: #fff8e2; text-shadow: 0 0 12px rgba(255, 244, 204, 0.92); }
+      .p-boom-g { color: #ffb94d; text-shadow: 0 0 9px rgba(255, 180, 72, 0.7); }
+      .p-boom-r { color: #ff8fae; text-shadow: 0 0 8px rgba(255, 138, 174, 0.6); }
+      .p-ring { color: #ffd588; text-shadow: 0 0 7px rgba(255, 206, 118, 0.5); }
+      .p-aura { color: #bfa6ff; text-shadow: 0 0 7px rgba(182, 152, 255, 0.45); }
+      .p-pollen { color: #ffe094; }
+      .p-petal { color: #ff9cb8; }
+
+      /* ── Wish Text Layer ───────────────────────────────────── */
+      .t-wish { color: #fff1cc; text-shadow: 0 0 11px rgba(255, 208, 122, 0.6); }
+      .t-wish-accent { color: #ffad82; text-shadow: 0 0 10px rgba(255, 152, 110, 0.52); }
+      .t-flourish { color: #ffd47a; text-shadow: 0 0 8px rgba(255, 202, 108, 0.5); }
+      .t-cursor { color: #ffe494; }
+    </style>
+  </head>
+  <body>
+    <main
+      id="viewport"
+      class="viewport"
+      role="button"
+      tabindex="0"
+      aria-label="3D ASCII birthday flower garden animation. Tap or press Space to replay."
+    >
+      <div id="stage-wrap" class="stage-wrap">
+        <pre id="scene" aria-hidden="true"></pre>
+      </div>
+      <p id="hint" class="hint">Tap or press Space to replay · Move pointer to look around</p>
+    </main>
+
+    <script>
+      (function () {
+        'use strict';
+
+        // ── High-resolution 3D-buffered character grid ──────────────────────
+        const W = 94;
+        const H = 38;
+        const FPS = 12;
+        const FRAME_MS = 1000 / FPS;
+
+        // ── 3D Perspective camera parameters ────────────────────────────────
+        const CHAR_ASPECT = 1.88; // Monospace height/width correction so 3D circles stay round
+        const FOCAL = 31;
+        const HORIZON_Y = 17.5;
+        const CAM_BASE_Y = 5.4;
+        const VX = W * 0.5;
+
+        // World coordinates of major diorama actors
+        const MARIGOLD_WORLD = { x: -3.9, z: 9.5 };
+        const FLOWER_WORLD = { x: 6.4, z: 9.0 };
+        const LANTERN_WORLD = { x: -14.8, z: 13.4 };
+        const WISH_Y = 6;
+
+        // ── Editable sprites (array of strings + parallel shading mask) ─────
+        // Mask legend:
+        //   H/h/l: hat dark/mid/moonlit, b: hatband, M: marigold pin,
+        //   R/r/L: curly hair dark/mid/lit, s: skin, g: glasses, e: eyes,
+        //   D/d: dress dark/mid, A/a: apron shadow/lit, p: patch, o: boots,
+        //   C/c/K: watering can dark/mid/specular
+        const MARIGOLD_IDLE = {
+          art: [
+            '         _.--._          ',
+            '       .\'  __/           ',
+            '      /   /  `._         ',
+            '     /   /_     )        ',
+            '  ._/===((@))===\\_.      ',
+            '.~"~-.._______..-~"~.    ',
+            '`~-.___________.-~\'      ',
+            '   @@@(o)-(o)@@@         ',
+            '    @@  `-\'  @@      .:  ',
+            '     /|:::..|\\    .--/   ',
+            '    / |[+#]::|\\__(|__|   ',
+            "   /  |::::::|   `---'   ",
+            '   \'  /##|###\\           ',
+            '     /___|____\\          ',
+            '     ~(__) (__)~         ',
+          ],
+          col: [
+            '         lhhhhH          ',
+            '       ll  hhH           ',
+            '      l   h  HH          ',
+            '     l   hH     H        ',
+            '  llhbbbMMbMMbbbhhH      ',
+            ' lhhhhhhhhhhhhhhhhH      ',
+            ' HHHHHHHHHHHHHHHHHH      ',
+            '   LRRgegggegRRL         ',
+            '    RR  sss  RR      KC  ',
+            '     daaAAAAAd    KKcC   ',
+            '    d appppAAdddCCcKcC   ',
+            '   d  aAAAAAAd   CCCCC   ',
+            '   s  DDDddDDD           ',
+            '     DDDDDDDDDD          ',
+            '     ooooo oooo          ',
+          ],
+        };
+
+        const MARIGOLD_BLINK = {
+          art: MARIGOLD_IDLE.art.map((line, i) => (i === 7 ? '   @@@(-)-(-)@@@         ' : line)),
+          col: MARIGOLD_IDLE.col,
+        };
+
+        const MARIGOLD_FLOAT = {
+          art: [
+            '         _.--._          ',
+            '       .\'  __/           ',
+            '      /   /  `._         ',
+            '     /   /_     )        ',
+            '  ._/===((@))===\\_.      ',
+            '.~"~-.._______..-~"~.    ',
+            '`~-.___________.-~\'      ',
+            '   @@@(o)-(o)@@@         ',
+            '    @@  `-\'  @@      .:  ',
+            '     /|:::..|\\    .--/   ',
+            '    / |[+#]::|\\__(|__|   ',
+            "   /  |::::::|   `---'   ",
+            '  /  /##/ \\###\\          ',
+            '    /___/ \\____\\         ',
+            '    ~(__)  (__)~         ',
+          ],
+          col: [
+            '         lhhhhH          ',
+            '       ll  hhH           ',
+            '      l   h  HH          ',
+            '     l   hH     H        ',
+            '  llhbbbMMbMMbbbhhH      ',
+            ' lhhhhhhhhhhhhhhhhH      ',
+            ' HHHHHHHHHHHHHHHHHH      ',
+            '   LRRgegggegRRL         ',
+            '    RR  sss  RR      KC  ',
+            '     daaAAAAAd    KKcC   ',
+            '    d appppAAdddCCcKcC   ',
+            '   d  aAAAAAAd   CCCCC   ',
+            '  d  DDDd  DDDD          ',
+            '    DDDDD  DDDDD         ',
+            '    ooooo  oooo          ',
+          ],
+        };
+
+        const MARIGOLD_SMILE = {
+          art: MARIGOLD_FLOAT.art.map((line, i) => {
+            if (i === 7) return '   @@@( ^ )-( ^ )@@@     ';
+            if (i === 8) return '    @@   `v\'   @@    .:  ';
+            return line;
+          }),
+          col: MARIGOLD_FLOAT.col.map((line, i) => {
+            if (i === 7) return '   LRRg e ggg e gRRL     ';
+            if (i === 8) return '    RR   sss   RR    KC  ';
+            return line;
+          }),
+        };
+
+        // Keep smiling glasses symmetrical & compact
+        MARIGOLD_SMILE.art[7] = '   @@@(^-)-(^)@@         ';
+        MARIGOLD_SMILE.art[7] = '   @@@( ^)-(^ )@         ';
+        MARIGOLD_SMILE.art[7] = '   @@@(^)-(^)@@@         ';
+        MARIGOLD_SMILE.col[7] = '   LRRgegggegRRL         ';
+        MARIGOLD_SMILE.art[8] = '    @@  `v\'  @@      .:  ';
+        MARIGOLD_SMILE.col[8] = '    RR  sss  RR      KC  ';
+
+        const MARIGOLD_CAST = {
+          art: [
+            '         _.--._          ',
+            '       .\'  __/           ',
+            '      /   /  `._         ',
+            '     /   /_     )        ',
+            '  ._/===((@))===\\_.      ',
+            '.~"~-.._______..-~"~.    ',
+            '`~-.___________.-~\'      ',
+            '   @@@(^)-(^)@@@         ',
+            '    @@  `o\'  @@          ',
+            '     /|:::..|\\___  .--.  ',
+            '    / |[+#]::|   `(|   \\ ',
+            "   /  |::::::|     `---'\\",
+            '  /  /##/ \\###\\        .:',
+            '    /___/ \\____\\         ',
+            '    ~(__)  (__)~         ',
+          ],
+          col: [
+            '         lhhhhH          ',
+            '       ll  hhH           ',
+            '      l   h  HH          ',
+            '     l   hH     H        ',
+            '  llhbbbMMbMMbbbhhH      ',
+            ' lhhhhhhhhhhhhhhhhH      ',
+            ' HHHHHHHHHHHHHHHHHH      ',
+            '   LRRgegggegRRL         ',
+            '    RR  sss  RR          ',
+            '     daaAAAAAdddd  KKcc  ',
+            '    d appppAAd   CCcK  c ',
+            '   d  aAAAAAAd     CCCCCc',
+            '  d  DDDd  DDDD        KC',
+            '    DDDDD  DDDDD         ',
+            '    ooooo  oooo          ',
+          ],
+        };
+
+        const MARIGOLD_COLORS = {
+          H: 'm-hat-d',
+          h: 'm-hat',
+          l: 'm-hat-l',
+          b: 'm-band',
+          M: 'm-marigold',
+          R: 'm-hair-d',
+          r: 'm-hair',
+          L: 'm-hair-l',
+          s: 'm-skin',
+          g: 'm-glass',
+          e: 'm-eye',
+          D: 'm-dress-d',
+          d: 'm-dress',
+          A: 'm-apron-d',
+          a: 'm-apron',
+          p: 'm-patch',
+          o: 'm-shoe',
+          C: 'm-can-d',
+          c: 'm-can',
+          K: 'm-can-l',
+        };
+
+        // Warm rim-light override when the 3D birthday flower shines from the right!
+        const MARIGOLD_WARM_RIM = {
+          'm-hat-d': 'm-hat-w',
+          'm-hat': 'm-hat-w',
+          'm-dress-d': 'm-dress-w',
+          'm-dress': 'm-dress-w',
+          'm-apron-d': 'm-apron-w',
+          'm-apron': 'm-apron-w',
+          'm-can-d': 'm-can-w',
+          'm-can': 'm-can-w',
+          'm-can-l': 'm-can-w',
+        };
+
+        // Side depth garden flowers (positioned in true 3D courtyard space!)
+        const GARDEN_FLOWERS = [
+          { x: -12.6, z: 18.2, h: 2.3, type: 'lav', p: 0.2 },
+          { x: -10.2, z: 16.4, h: 2.0, type: 'rose', p: 1.5 },
+          { x: -14.2, z: 14.0, h: 2.4, type: 'gold', p: 2.8 },
+          { x: -8.6, z: 19.6, h: 1.9, type: 'coral', p: 0.9 },
+          { x: -5.8, z: 22.0, h: 2.1, type: 'lav', p: 3.4 },
+          { x: -1.6, z: 20.5, h: 1.8, type: 'gold', p: 2.1 },
+          { x: 2.5, z: 21.8, h: 2.1, type: 'rose', p: 4.1 },
+          { x: 9.8, z: 19.2, h: 2.2, type: 'lav', p: 1.1 },
+          { x: 12.6, z: 15.8, h: 2.1, type: 'coral', p: 2.4 },
+          { x: 13.8, z: 11.4, h: 1.9, type: 'gold', p: 3.9 },
+          { x: 10.6, z: 12.2, h: 1.6, type: 'rose', p: 0.5 },
+        ];
+
+        // Courtyard stepping stones in 3D world space
+        const STEPPING_STONES = [
+          { x: -5.8, z: 6.4, rx: 1.15, rz: 0.65 },
+          { x: -3.2, z: 7.4, rx: 1.2, rz: 0.62 },
+          { x: -0.4, z: 8.2, rx: 1.1, rz: 0.58 },
+          { x: 2.3, z: 8.6, rx: 1.05, rz: 0.55 },
+          { x: -8.8, z: 11.4, rx: 1.0, rz: 0.58 },
+        ];
+
+        // Distant 3D cypress/garden trees framing the dusk ridge
+        const TREES = [
+          { x: -31, z: 34, h: 12.2, r: 2.8 },
+          { x: -24, z: 36, h: 13.2, r: 2.9 },
+          { x: -18, z: 33, h: 9.2, r: 2.2 },
+          { x: 24, z: 35, h: 12.0, r: 2.7 },
+          { x: 30, z: 32, h: 10.6, r: 2.5 },
+          { x: 35, z: 36, h: 13.6, r: 3.0 },
+        ];
+
+        // Multi-depth twinkling starfield
+        const STARS = [];
+        for (let i = 0; i < 42; i++) {
+          const seed = (i * 9301 + 49297) % 233280;
+          const r1 = seed / 233280;
+          const r2 = ((i * 7919 + 12347) % 233280) / 233280;
+          const r3 = ((i * 3571 + 29111) % 233280) / 233280;
+          STARS.push({
+            x: Math.floor(r1 * W),
+            y: Math.floor(r2 * (HORIZON_Y - 1.5)),
+            depth: r3, // 0 far, 1 bright close
+            phase: r1 * Math.PI * 2 + r2 * 4,
+          });
+        }
+
+        // 3D orbiting fireflies across near, mid, and far depths
+        const FIREFLIES = [
+          { x: -9.5, y: 2.6, z: 11.8, ax: 1.9, ay: 0.9, az: 1.8, s: 0.52, p: 0.1 },
+          { x: -6.2, y: 4.5, z: 14.5, ax: 2.4, ay: 1.1, az: 2.2, s: 0.44, p: 1.4 },
+          { x: -0.8, y: 2.1, z: 7.2, ax: 1.5, ay: 0.7, az: 1.4, s: 0.62, p: 2.6 },
+          { x: 2.6, y: 3.8, z: 12.6, ax: 2.0, ay: 1.0, az: 1.9, s: 0.48, p: 3.9 },
+          { x: 6.4, y: 6.2, z: 8.6, ax: 2.8, ay: 0.9, az: 2.0, s: 0.46, p: 5.0 },
+          { x: 9.8, y: 3.1, z: 7.0, ax: 1.6, ay: 0.8, az: 1.5, s: 0.58, p: 0.8 },
+          { x: -11.2, y: 3.6, z: 12.0, ax: 1.3, ay: 0.6, az: 1.2, s: 0.72, p: 2.1 },
+          { x: 1.8, y: 5.1, z: 16.8, ax: 3.0, ay: 0.8, az: 2.0, s: 0.36, p: 4.4 },
+          { x: 7.4, y: 2.0, z: 6.2, ax: 2.1, ay: 0.6, az: 1.2, s: 0.66, p: 1.9 },
+          { x: -4.2, y: 6.4, z: 13.5, ax: 2.3, ay: 0.9, az: 1.5, s: 0.4, p: 3.2 },
+        ];
+
+        // 3D spherical burst rays (Fibonacci sphere distribution!)
+        const BOOM_RAYS = [];
+        const BOOM_COUNT = 64;
+        const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+        for (let i = 0; i < BOOM_COUNT; i++) {
+          const fy = 1 - (i / (BOOM_COUNT - 1)) * 2;
+          const rad = Math.sqrt(Math.max(0, 1 - fy * fy));
+          const theta = GOLDEN_ANGLE * i;
+          BOOM_RAYS.push({
+            dx: Math.cos(theta) * rad,
+            dy: fy * 0.82 + 0.38, // Slight upward fountain bias
+            dz: Math.sin(theta) * rad,
+            speed: 3.6 + ((i * 29) % 10) * 0.28,
+            kind: i % 3,
+          });
+        }
+
+        // Foreground framing fern fronds (closest depth plane)
+        const FOREGROUND_FERNS = [
+          { x: 0, dir: 1, len: 13 },
+          { x: W - 1, dir: -1, len: 13 },
+        ];
+
+        // ── Math & buffer helpers ───────────────────────────────────────────
+        function clamp(v, lo, hi) {
+          return v < lo ? lo : v > hi ? hi : v;
+        }
+
+        function easeOutCubic(u) {
+          const inv = 1 - clamp(u, 0, 1);
+          return 1 - inv * inv * inv;
+        }
+
+        function easeInOutQuad(u) {
+          const t = clamp(u, 0, 1);
+          return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        }
+
+        function normalize3(x, y, z) {
+          const len = Math.hypot(x, y, z) || 1;
+          return [x / len, y / len, z / len];
+        }
+
+        // Direction toward the crescent moon (upper-left-front dusk light)
+        const MOON_LIGHT = normalize3(-0.68, 0.56, -0.46);
+
+        function project(wx, wy, wz, cam) {
+          const dz = wz - cam.z;
+          if (dz < 1.2) return null;
+          const scale = FOCAL / dz;
+          return {
+            sx: VX + (wx - cam.x) * scale,
+            sy: HORIZON_Y - (wy - cam.y) * scale / CHAR_ASPECT,
+            z: dz,
+            scale,
+          };
+        }
+
+        function getNameFromHash() {
+          const raw = window.location.hash ? window.location.hash.slice(1) : '';
+          let decoded = raw;
+          try {
+            decoded = decodeURIComponent(raw);
+          } catch (_err) {
+            decoded = raw;
+          }
+          const cleaned = decoded.replace(/[\u0000-\u001f\u007f]/g, '').trim();
+          if (!cleaned) return 'Manshi Didi';
+          const maxLen = W - 24;
+          return cleaned.length > maxLen ? cleaned.slice(0, maxLen) : cleaned;
+        }
+
+        function createBuffer() {
+          const ch = new Array(H);
+          const cls = new Array(H);
+          const z = new Array(H);
+          for (let y = 0; y < H; y++) {
+            ch[y] = new Array(W).fill(' ');
+            cls[y] = new Array(W).fill('');
+            z[y] = new Float32Array(W).fill(Infinity);
+          }
+          return { ch, cls, z };
+        }
+
+        function plotZ(buf, x, y, depth, char, className) {
+          const ix = Math.round(x);
+          const iy = Math.round(y);
+          if (ix < 0 || ix >= W || iy < 0 || iy >= H) return;
+          if (depth <= buf.z[iy][ix]) {
+            buf.z[iy][ix] = depth;
+            buf.ch[iy][ix] = char;
+            buf.cls[iy][ix] = className;
+          }
+        }
+
+        function plotZSoft(buf, x, y, depth, char, className) {
+          if (char === ' ') return;
+          plotZ(buf, x, y, depth, char, className);
+        }
+
+        function plotOverlay(buf, x, y, char, className) {
+          const ix = Math.round(x);
+          const iy = Math.round(y);
+          if (ix < 0 || ix >= W || iy < 0 || iy >= H) return;
+          buf.ch[iy][ix] = char;
+          buf.cls[iy][ix] = className;
+          buf.z[iy][ix] = 0;
+        }
+
+        function escapeHtml(c) {
+          if (c === '&') return '&amp;';
+          if (c === '<') return '&lt;';
+          if (c === '>') return '&gt;';
+          return c;
+        }
+
+        function renderBufferToHtml(buf) {
+          const lines = new Array(H);
+          for (let y = 0; y < H; y++) {
+            const rowCh = buf.ch[y];
+            const rowCls = buf.cls[y];
+            let out = '';
+            let runCls = '';
+            let runText = '';
+            for (let x = 0; x < W; x++) {
+              const c = rowCh[x];
+              const nextCls = c === ' ' ? '' : rowCls[x];
+              if (nextCls !== runCls) {
+                if (runText.length > 0) {
+                  out += runCls
+                    ? '<span class="' + runCls + '">' + runText + '</span>'
+                    : runText;
+                }
+                runCls = nextCls;
+                runText = escapeHtml(c);
+              } else {
+                runText += escapeHtml(c);
+              }
+            }
+            if (runText.length > 0) {
+              out += runCls
+                ? '<span class="' + runCls + '">' + runText + '</span>'
+                : runText;
+            }
+            lines[y] = out;
+          }
+          return lines.join('\n');
+        }
+
+        // ── Layer 1: Sky dome, 3D shaded crescent moon, parallax clouds, ridge ─
+        function drawSkyLayer(buf, t, cam, reduced) {
+          // Parallax twinkling stars
+          for (let i = 0; i < STARS.length; i++) {
+            const st = STARS[i];
+            const px = (st.x - cam.x * (0.4 + st.depth * 1.1) + W) % W;
+            const py = st.y - cam.y * 0.25 + CAM_BASE_Y * 0.25;
+            if (py < 0 || py >= HORIZON_Y - 1.5) continue;
+            const twinkle = reduced ? 0.4 + st.depth * 0.5 : Math.sin(t * (1.2 + st.depth * 1.8) + st.phase);
+            let ch = '.';
+            let cls = 's-far';
+            if (st.depth > 0.72 && twinkle > 0.35) {
+              ch = twinkle > 0.78 ? '*' : '+';
+              cls = 's-star-b';
+            } else if (twinkle > 0.05) {
+              ch = st.depth > 0.45 ? '+' : '.';
+              cls = 's-star';
+            } else if (st.depth < 0.35) {
+              ch = '·';
+            }
+            plotZ(buf, px, py, 95 - st.depth * 10, ch, cls);
+          }
+
+          // Volumetric dusk cloud bands (two parallax depths)
+          const clouds = [
+            { bx: 58, y: 2.2, rx: 12, ry: 1.5, z: 78, speed: 0.25 },
+            { bx: 30, y: 3.6, rx: 9, ry: 1.2, z: 82, speed: 0.14 },
+          ];
+          for (let ci = 0; ci < clouds.length; ci++) {
+            const cl = clouds[ci];
+            const drift = reduced ? 0 : t * cl.speed;
+            const cx = ((cl.bx + drift - cam.x * 1.3 + W + 24) % (W + 24)) - 12;
+            const cy = cl.y - (cam.y - CAM_BASE_Y) * 0.3;
+            for (let dy = -Math.ceil(cl.ry); dy <= Math.ceil(cl.ry); dy++) {
+              for (let dx = -Math.ceil(cl.rx); dx <= Math.ceil(cl.rx); dx++) {
+                const nx = dx / cl.rx;
+                const ny = dy / cl.ry;
+                const ripple = Math.sin(dx * 0.55 + ci * 2.1) * 0.22;
+                const d = nx * nx + (ny + ripple) * (ny + ripple);
+                if (d > 1.0) continue;
+                let ch = '·';
+                let cls = 's-cloud-d';
+                if (dy >= 1 && d < 0.85) {
+                  // Warm dusk under-rim lighting from setting sun horizon
+                  ch = d < 0.45 ? '=' : '-';
+                  cls = 's-cloud-r';
+                } else if (d < 0.48) {
+                  ch = '#';
+                  cls = 's-cloud-m';
+                } else if (d < 0.82) {
+                  ch = '~';
+                  cls = 's-cloud-m';
+                }
+                plotZ(buf, cx + dx, cy + dy, cl.z, ch, cls);
+              }
+            }
+          }
+
+          // Real 3D ray-shaded crescent moon sphere (left sky)
+          const moonX = 14 - cam.x * 0.85;
+          const moonY = 5.2 - (cam.y - CAM_BASE_Y) * 0.35;
+          const moonR = 6.2;
+          const moonSun = normalize3(-0.78, 0.34, 0.52);
+          for (let dy = -Math.ceil(moonR / CHAR_ASPECT); dy <= Math.ceil(moonR / CHAR_ASPECT); dy++) {
+            for (let dx = -Math.ceil(moonR); dx <= Math.ceil(moonR); dx++) {
+              const nx = dx / moonR;
+              const ny = -(dy * CHAR_ASPECT) / moonR;
+              const rr = nx * nx + ny * ny;
+              if (rr > 1.0) continue;
+              const nz = Math.sqrt(1 - rr);
+              const lit = nx * moonSun[0] + ny * moonSun[1] + nz * moonSun[2];
+              if (lit > 0.28) {
+                const ramp = '.:-=+*#%@';
+                const idx = clamp(Math.floor(((lit - 0.28) / 0.72) * (ramp.length - 1)), 0, ramp.length - 1);
+                plotZ(buf, moonX + dx, moonY + dy, 72, ramp[idx], lit > 0.62 ? 's-moon-b' : 's-moon-m');
+              } else {
+                // Soft earthshine inside the dark side of the crescent
+                plotZ(buf, moonX + dx, moonY + dy, 72, rr < 0.78 ? '·' : '.', 's-moon-d');
+              }
+            }
+          }
+
+          // Distant rolling 3D dusk hill ridges
+          for (let sx = 0; sx < W; sx++) {
+            const worldX = (sx - VX) * 1.15 + cam.x * 1.8;
+            const ridgeFar = Math.round(HORIZON_Y - 1.4 - Math.sin(worldX * 0.08 + 0.5) * 1.6 - Math.cos(worldX * 0.19) * 0.7);
+            const ridgeNear = Math.round(HORIZON_Y - 0.3 - Math.sin(worldX * 0.11 + 2.1) * 1.1);
+            for (let y = ridgeFar; y <= Math.ceil(HORIZON_Y + 0.8); y++) {
+              if (y === ridgeFar) {
+                plotZ(buf, sx, y, 48, sx % 2 === 0 ? '_' : '-', 's-haze');
+              } else if (y < ridgeNear) {
+                plotZ(buf, sx, y, 47, (sx + y) % 5 === 0 ? '·' : ' ', 's-hill-f');
+              } else if (y === ridgeNear) {
+                plotZ(buf, sx, y, 42, sx % 3 === 0 ? '.' : '_', 's-hill-n');
+              } else {
+                plotZ(buf, sx, y, 41, ' ', 's-hill-f');
+              }
+            }
+          }
+
+          // Distant 3D cypress tree silhouettes
+          for (let i = 0; i < TREES.length; i++) {
+            const tr = TREES[i];
+            const base = project(tr.x, 0, tr.z, cam);
+            const tip = project(tr.x, tr.h, tr.z, cam);
+            if (!base || !tip) continue;
+            const topY = Math.round(tip.sy);
+            const botY = Math.round(base.sy);
+            const maxRx = tr.r * base.scale;
+            for (let y = topY; y <= botY; y++) {
+              const frac = (y - topY) / Math.max(1, botY - topY);
+              const w = Math.max(0.5, Math.sin(frac * Math.PI * 0.82) * maxRx);
+              for (let dx = -Math.ceil(w); dx <= Math.ceil(w); dx++) {
+                const isLitSide = dx < -w * 0.25;
+                const ch = isLitSide ? (dx % 2 === 0 ? '/' : ':') : (dx + y) % 3 === 0 ? '`' : '|';
+                plotZ(buf, base.sx + dx, y, base.z, ch, isLitSide ? 's-tree-l' : 's-tree');
+              }
+            }
+          }
+        }
+
+        // ── Layer 2: 3D Perspective Courtyard, Fence, Lantern, Soil Bed, Flora ─
+        function drawGardenLayer(buf, t, cam, opts) {
+          const { soilGlow, flowerGlow, bloomPos, marigoldShadow, reduced } = opts;
+
+          // Perspective-projected ground plane (ray-cast row by row for exact 3D depth!)
+          for (let sy = Math.ceil(HORIZON_Y + 0.6); sy < H; sy++) {
+            const dyScreen = (sy - HORIZON_Y) * CHAR_ASPECT;
+            if (dyScreen <= 0.1) continue;
+            const wz = (cam.y * FOCAL) / dyScreen + cam.z;
+            if (wz < 3.6 || wz > 42) continue;
+
+            const scale = FOCAL / (wz - cam.z);
+            for (let sx = 0; sx < W; sx++) {
+              const wx = (sx - VX) / scale + cam.x;
+
+              // Check raised 3D elliptical soil mound centered under the hero flower
+              const sdx = (wx - FLOWER_WORLD.x) / 3.25;
+              const sdz = (wz - FLOWER_WORLD.z) / 1.95;
+              const soilDist2 = sdx * sdx + sdz * sdz;
+
+              // Compute dynamic lighting at (wx, 0, wz): dusk moon + lantern + glowing flower!
+              const lanternD2 = (wx - LANTERN_WORLD.x) ** 2 + (wz - LANTERN_WORLD.z) ** 2;
+              const lanternLight = Math.exp(-lanternD2 / 26) * 0.95;
+              const flowerD2 = (wx - bloomPos.x) ** 2 + (wz - bloomPos.z) ** 2;
+              const flLight = Math.exp(-flowerD2 / 28) * flowerGlow * 1.15;
+              const moonTerm = 0.22 + (wx < 0 ? 0.08 : 0) + (wz < 14 ? 0.14 : 0);
+
+              // Subtle ground furrow/grass wave for tactile 3D surface texture
+              const wave = Math.sin(wx * 2.1 + wz * 1.7) * Math.cos(wx * 0.9 - wz * 2.3);
+
+              if (soilDist2 <= 1.0) {
+                // Shaded 3D soil mound height & normal
+                const domeH = Math.sqrt(Math.max(0, 1 - soilDist2)) * 0.52;
+                const moundProj = project(wx, domeH, wz, cam);
+                const nx = sdx * 0.65;
+                const nz = sdz * 0.65;
+                const ny = Math.sqrt(Math.max(0.05, 1 - nx * nx - nz * nz));
+                const mDot = Math.max(0, nx * MOON_LIGHT[0] + ny * MOON_LIGHT[1] + nz * MOON_LIGHT[2]);
+                const lit = mDot * 0.6 + soilGlow * 0.95 + flLight * 0.65;
+                let ch = '.';
+                let cls = 'g-soil-0';
+                if (soilDist2 > 0.86) {
+                  // Ring of pebbles edging the 3D flowerbed
+                  ch = wave > 0 ? 'o' : '.';
+                  cls = lit > 0.65 ? 'g-stone-w' : 'g-stone-d';
+                } else if (lit > 0.95) {
+                  ch = wave > 0.2 ? '*' : '~';
+                  cls = 'g-soil-g';
+                } else if (lit > 0.52) {
+                  ch = wave > 0.1 ? '~' : '_';
+                  cls = 'g-soil-2';
+                } else if (lit > 0.24) {
+                  ch = wave > 0 ? ':' : '.';
+                  cls = 'g-soil-1';
+                }
+                if (moundProj) {
+                  plotZ(buf, sx, moundProj.sy, moundProj.z, ch, cls);
+                  // Backfill steep front slope so the 3D mound never shows gaps
+                  if (soilDist2 > 0.4 && sdz < 0) {
+                    plotZ(buf, sx, moundProj.sy + 1, moundProj.z + 0.04, ch, cls);
+                  }
+                }
+                continue;
+              }
+
+              // Check Marigold's soft perspective cast shadow on the courtyard floor
+              const shdx = (wx - marigoldShadow.x) / marigoldShadow.rx;
+              const shdz = (wz - marigoldShadow.z) / marigoldShadow.rz;
+              const shD2 = shdx * shdx + shdz * shdz;
+              if (shD2 <= 1.0) {
+                plotZ(buf, sx, sy, wz - cam.z, shD2 < 0.45 ? '.' : '·', shD2 < 0.5 ? 'm-shadow-d' : 'm-shadow-m');
+                continue;
+              }
+
+              // Check 3D garden stepping stones
+              let inStone = false;
+              for (let si = 0; si < STEPPING_STONES.length; si++) {
+                const st = STEPPING_STONES[si];
+                const ddx = (wx - st.x) / st.rx;
+                const ddz = (wz - st.z) / st.rz;
+                const d2 = ddx * ddx + ddz * ddz;
+                if (d2 <= 1.0) {
+                  const rim = d2 > 0.72;
+                  const warm = lanternLight + flLight;
+                  const ch = rim ? (ddz > 0.2 ? '_' : '-') : wave > 0.35 ? ':' : '.';
+                  const cls = warm > 0.38 ? 'g-stone-w' : rim ? 'g-stone-d' : ddx < -0.1 ? 'g-stone-l' : 'g-stone';
+                  plotZ(buf, sx, sy, wz - cam.z, ch, cls);
+                  inStone = true;
+                  break;
+                }
+              }
+              if (inStone) continue;
+
+              // Receding grass meadow with warm pools from lantern & glowing flower
+              const totalLight = moonTerm + lanternLight + flLight + wave * 0.08;
+              const depthFade = wz > 25 ? 0.3 : wz > 18 ? 0.65 : 1.0;
+              const lum = totalLight * depthFade;
+              let ch = (sx + sy) % 3 === 0 ? '.' : ' ';
+              let cls = 'g-gnd-0';
+              if (flLight > 0.58 || lanternLight > 0.55) {
+                ch = wave > 0.25 ? '"' : wave > -0.25 ? ',' : '.';
+                cls = 'g-gnd-gold';
+              } else if (flLight > 0.28 || lanternLight > 0.28) {
+                ch = wave > 0.2 ? '"' : wave > -0.2 ? ',' : '.';
+                cls = 'g-gnd-w';
+              } else if (lum > 0.42) {
+                ch = wave > 0.38 ? '"' : wave > -0.2 ? ',' : '_';
+                cls = 'g-gnd-3';
+              } else if (lum > 0.26) {
+                ch = wave > 0.3 ? ',' : wave > -0.25 ? '.' : '_';
+                cls = 'g-gnd-2';
+              } else if (lum > 0.14) {
+                ch = wave > 0.4 ? ',' : '.';
+                cls = 'g-gnd-1';
+              }
+              plotZ(buf, sx, sy, wz - cam.z, ch, cls);
+            }
+          }
+
+          // 3D receding wooden picket fence behind the flowerbed
+          const fenceZ = 24.5;
+          for (let fx = -20; fx <= 20; fx += 0.65) {
+            const p0 = project(fx, 0, fenceZ, cam);
+            const p1 = project(fx, 2.2, fenceZ, cam);
+            if (!p0 || !p1) continue;
+            const flGlow = Math.exp(-((fx - FLOWER_WORLD.x) ** 2 + (fenceZ - FLOWER_WORLD.z) ** 2) / 140) * flowerGlow;
+            const railCls = flGlow > 0.35 ? 'g-fence-w' : 'g-fence';
+            const post = Math.abs(fx % 2.6) < 0.34;
+            if (post) {
+              const top = Math.round(p1.sy);
+              const bot = Math.round(p0.sy);
+              for (let y = top; y <= bot; y++) {
+                plotZ(buf, p0.sx, y, p0.z, y === top ? '^' : '|', railCls);
+              }
+            }
+            const r1 = project(fx, 0.75, fenceZ, cam);
+            const r2 = project(fx, 1.55, fenceZ, cam);
+            if (r1) plotZ(buf, r1.sx, r1.sy, r1.z, '-', 'g-fence-f');
+            if (r2) plotZ(buf, r2.sx, r2.sy, r2.z, '-', railCls);
+          }
+
+          // 3D Garden Lantern Post on the left (warm amber anchor balancing the right flower!)
+          const lpBase = project(LANTERN_WORLD.x, 0, LANTERN_WORLD.z, cam);
+          const lpTop = project(LANTERN_WORLD.x, 5.2, LANTERN_WORLD.z, cam);
+          if (lpBase && lpTop) {
+            const y0 = Math.round(lpTop.sy);
+            const y1 = Math.round(lpBase.sy);
+            for (let y = y0; y <= y1; y++) {
+              plotZ(buf, lpBase.sx, y, lpBase.z, '|', 'g-wood-d');
+              plotZ(buf, lpBase.sx + 1, y, lpBase.z, ']', 'g-wood');
+            }
+            // Cross arm + hanging warm glowing lantern glass
+            const armX = lpBase.sx + 2;
+            plotZ(buf, armX, y0, lpBase.z, '_', 'g-wood');
+            plotZ(buf, armX + 1, y0, lpBase.z, '_', 'g-wood');
+            plotZ(buf, armX + 2, y0, lpBase.z, '.', 'g-wood');
+            const flicker = reduced ? 0.5 : Math.sin(t * 4.7) * 0.5 + 0.5;
+            plotZ(buf, armX + 2, y0 + 1, lpBase.z - 0.1, '[', 'g-wood-d');
+            plotZ(buf, armX + 3, y0 + 1, lpBase.z - 0.1, flicker > 0.35 ? '*' : 'o', 'g-lamp');
+            plotZ(buf, armX + 4, y0 + 1, lpBase.z - 0.1, ']', 'g-wood-d');
+            plotZ(buf, armX + 3, y0 + 2, lpBase.z - 0.1, flicker > 0.55 ? '·' : '.', 'g-lamp-g');
+            // Subtle floating warm halo
+            plotZ(buf, armX + 3, y0 - 1, lpBase.z + 0.2, '·', 'g-lamp-g');
+            plotZ(buf, armX + 1, y0 + 1, lpBase.z + 0.2, '.', 'g-lamp-g');
+            plotZ(buf, armX + 5, y0 + 1, lpBase.z + 0.2, '.', 'g-lamp-g');
+          }
+
+          // Multi-depth 3D swaying side flowers
+          for (let i = 0; i < GARDEN_FLOWERS.length; i++) {
+            const gf = GARDEN_FLOWERS[i];
+            const sway = reduced ? 0 : Math.sin(t * 1.65 + gf.p) * 0.28;
+            const base = project(gf.x, 0, gf.z, cam);
+            const head = project(gf.x + sway, gf.h, gf.z, cam);
+            if (!base || !head) continue;
+            const far = gf.z > 18;
+            const steps = Math.max(2, Math.round(base.sy - head.sy));
+            for (let s = 1; s < steps; s++) {
+              const f = s / steps;
+              const sx = base.sx + (head.sx - base.sx) * f;
+              const sy = base.sy + (head.sy - base.sy) * f;
+              plotZ(buf, sx, sy, base.z, s === 1 && !far ? '\\' : '|', far ? 'g-stem-d' : 'g-stem');
+            }
+            const flCls =
+              gf.type === 'gold'
+                ? far ? 'g-fl-gold-d' : 'g-fl-gold'
+                : gf.type === 'rose'
+                  ? far ? 'g-fl-rose-d' : 'g-fl-rose'
+                  : gf.type === 'lav'
+                    ? far ? 'g-fl-lav-d' : 'g-fl-lav'
+                    : 'g-fl-coral';
+            plotZ(buf, head.sx, head.sy, head.z - 0.05, gf.type === 'lav' ? '*' : '@', flCls);
+            if (!far) {
+              plotZ(buf, head.sx - 1, head.sy, head.z - 0.04, '(', flCls);
+              plotZ(buf, head.sx + 1, head.sy, head.z - 0.04, ')', flCls);
+            }
+          }
+        }
+
+        // Foreground framing fern fronds for deep diorama parallax
+        function drawForegroundFerns(buf, t, cam, reduced) {
+          for (let i = 0; i < FOREGROUND_FERNS.length; i++) {
+            const ff = FOREGROUND_FERNS[i];
+            const sway = reduced ? 0 : Math.sin(t * 1.15 + i * 2.2) * 0.6;
+            const shift = -cam.x * 1.6;
+            for (let k = 0; k < ff.len; k++) {
+              const f = k / ff.len;
+              const sx = ff.x + ff.dir * k + shift * 0.35 + sway * f;
+              const sy = H - 1 - Math.sin(f * Math.PI * 0.78) * 3.8;
+              plotZ(buf, sx, sy, 2.2, ff.dir > 0 ? '/' : '\\', k > 8 ? 'g-fern-l' : 'g-fern');
+              if (k > 2 && k % 2 === 0) {
+                plotZ(buf, sx, sy + 1, 2.25, ',', 'g-fern-d');
+                plotZ(buf, sx + ff.dir * 0.5, sy - 0.8, 2.2, ff.dir > 0 ? '`' : '\'', 'g-fern-l');
+              }
+            }
+          }
+        }
+
+        // ── Layer 3: TRUE 3D Parametric Growing & Opening Birthday Flower ────
+        function draw3DBirthdayFlower(buf, opts) {
+          const { progress, t, cam, reduced, bloomGlow } = opts;
+          if (progress <= 0) return;
+
+          const baseX = FLOWER_WORLD.x;
+          const baseZ = FLOWER_WORLD.z;
+          const swayX = reduced ? 0 : Math.sin(t * 1.1) * 0.24 * clamp((progress - 0.35) * 2, 0, 1);
+          const swayZ = reduced ? 0 : Math.cos(t * 0.82) * 0.14 * clamp((progress - 0.5) * 2, 0, 1);
+
+          // Stage 0: Seed glowing nestled inside the 3D soil bed
+          if (progress < 0.12) {
+            const sp = project(baseX, 0.35 + progress * 1.2, baseZ, cam);
+            if (sp) {
+              plotZ(buf, sp.sx, sp.sy, sp.z - 0.3, '@', 'f-seed');
+              plotZ(buf, sp.sx - 1, sp.sy, sp.z - 0.3, '(', 'f-seed');
+              plotZ(buf, sp.sx + 1, sp.sy, sp.z - 0.3, ')', 'f-seed');
+            }
+            return;
+          }
+
+          // Stem grows smoothly from 0 -> 5.7 world units
+          const stemGrowth = easeOutCubic(clamp((progress - 0.08) / 0.42, 0, 1));
+          const stemH = 0.5 + stemGrowth * 5.2;
+          const headX = baseX + swayX;
+          const headY = stemH;
+          const headZ = baseZ + swayZ;
+
+          // Curved 3D stem with normal-lit shading
+          const stemSteps = Math.max(4, Math.round(stemH * 6));
+          for (let i = 0; i <= stemSteps; i++) {
+            const f = i / stemSteps;
+            const bend = Math.sin(f * Math.PI) * 0.32;
+            const wx = baseX + swayX * f * f - bend;
+            const wy = f * stemH;
+            const wz = baseZ + swayZ * f;
+            const p = project(wx, wy, wz, cam);
+            if (!p) continue;
+            const thickness = f < 0.35 ? 2 : 1;
+            plotZ(buf, p.sx, p.sy, p.z - 0.08, '|', f > 0.6 ? 'f-stem-l' : 'f-stem-m');
+            if (thickness > 1) {
+              plotZ(buf, p.sx + 1, p.sy, p.z - 0.06, ')', 'f-stem-d');
+              plotZ(buf, p.sx - 1, p.sy, p.z - 0.06, '(', 'f-stem-l');
+            }
+          }
+
+          // Sprout curl while young
+          if (progress < 0.24) {
+            const top = project(headX, headY + 0.15, headZ, cam);
+            if (top) {
+              plotZ(buf, top.sx - 1, top.sy, top.z - 0.2, '`', 'f-leaf-l');
+              plotZ(buf, top.sx, top.sy, top.z - 0.2, 'i', 'f-leaf-m');
+              plotZ(buf, top.sx + 1, top.sy, top.z - 0.2, '\'', 'f-leaf-l');
+            }
+          }
+
+          // 4 arching 3D leaves radiating at different azimuth angles around the stem!
+          const leafGrowth = easeOutCubic(clamp((progress - 0.24) / 0.34, 0, 1));
+          if (leafGrowth > 0.05) {
+            const leaves = [
+              { yFrac: 0.34, yaw: -0.35, len: 2.8, droop: 0.35 },
+              { yFrac: 0.38, yaw: 2.85, len: 2.7, droop: 0.32 },
+              { yFrac: 0.56, yaw: 0.95, len: 2.3, droop: 0.28 },
+              { yFrac: 0.58, yaw: -2.05, len: 2.4, droop: 0.3 },
+            ];
+            for (let li = 0; li < leaves.length; li++) {
+              const lf = leaves[li];
+              if (stemH * lf.yFrac < 0.7) continue;
+              const anchorY = stemH * lf.yFrac;
+              const anchorX = baseX + swayX * lf.yFrac * lf.yFrac;
+              const anchorZ = baseZ + swayZ * lf.yFrac;
+              const cosY = Math.cos(lf.yaw);
+              const sinY = Math.sin(lf.yaw);
+              const lLen = lf.len * leafGrowth;
+
+              for (let u = 0; u <= 1; u += 0.08) {
+                const rad = u * lLen;
+                const arcY = Math.sin(u * Math.PI * 0.85) * 0.85 - u * u * lf.droop * lLen * 0.45;
+                const width = Math.sin(u * Math.PI) * 0.58 * leafGrowth;
+                for (let v = -1; v <= 1; v += 0.5) {
+                  const lx = anchorX + cosY * rad - sinY * (v * width);
+                  const ly = anchorY + arcY + (1 - Math.abs(v)) * 0.14;
+                  const lz = anchorZ + sinY * rad + cosY * (v * width);
+                  const p = project(lx, ly, lz, cam);
+                  if (!p) continue;
+                  const lit = (cosY * MOON_LIGHT[0] + 0.6 * MOON_LIGHT[1] + sinY * MOON_LIGHT[2]) + bloomGlow * 0.35;
+                  const ch = Math.abs(v) < 0.2 ? '-' : v < 0 ? '/' : '\\';
+                  const cls = lit > 0.45 ? 'f-leaf-l' : lit > 0.15 ? 'f-leaf-m' : 'f-leaf-d';
+                  plotZ(buf, p.sx, p.sy, p.z, ch, cls);
+                }
+              }
+            }
+          }
+
+          // Bud swelling phase (progress 0.46 -> 0.64)
+          const budFactor = easeOutCubic(clamp((progress - 0.42) / 0.2, 0, 1));
+          const bloomOpen = easeInOutQuad(clamp((progress - 0.56) / 0.44, 0, 1));
+          if (budFactor <= 0.02) return;
+
+          // Subtle gentle 3D face rotation toward viewer so depth pops alive
+          const rotY = reduced ? -0.18 : -0.18 + Math.sin(t * 0.65) * 0.18;
+          const tiltX = 0.24; // Tilted slightly upward toward the dusk sky & camera!
+
+          function rotLocal(lx, ly, lz) {
+            // Tilt forward around X
+            const y1 = ly * Math.cos(tiltX) - lz * Math.sin(tiltX);
+            const z1 = ly * Math.sin(tiltX) + lz * Math.cos(tiltX);
+            // Turn gently around Y
+            const x2 = lx * Math.cos(rotY) + z1 * Math.sin(rotY);
+            const z2 = -lx * Math.sin(rotY) + z1 * Math.cos(rotY);
+            return [x2, y1, z2];
+          }
+
+          // 3D Domed Golden Stamen Core (warm emissive heart of the flower!)
+          const coreR = 0.55 + budFactor * 0.42;
+          const coreRamp = '·:*+o%@*';
+          for (let lat = -0.3; lat <= Math.PI * 0.5; lat += 0.22) {
+            const cLat = Math.cos(lat);
+            const sLat = Math.sin(lat);
+            const ringSteps = Math.max(6, Math.round(cLat * 18));
+            for (let j = 0; j < ringSteps; j++) {
+              const lon = (j / ringSteps) * Math.PI * 2;
+              const nx0 = cLat * Math.cos(lon);
+              const ny0 = cLat * Math.sin(lon);
+              const nz0 = -sLat; // Facing forward toward camera!
+              const [rx, ry, rz] = rotLocal(nx0 * coreR, ny0 * coreR, nz0 * coreR);
+              const [nnx, nny, nnz] = rotLocal(nx0, ny0, nz0);
+              const p = project(headX + rx, headY + ry, headZ + rz, cam);
+              if (!p) continue;
+              const moonDot = Math.max(0, nnx * MOON_LIGHT[0] + nny * MOON_LIGHT[1] + nnz * MOON_LIGHT[2]);
+              const intensity = bloomOpen > 0.2
+                ? clamp(0.45 + sLat * 0.42 + moonDot * 0.25, 0, 1)
+                : clamp(0.2 + moonDot * 0.65, 0, 1);
+              const idx = clamp(Math.floor(intensity * (coreRamp.length - 1)), 0, coreRamp.length - 1);
+              const cls = bloomOpen < 0.25
+                ? (intensity > 0.5 ? 'f-bud-l' : 'f-bud-d')
+                : intensity > 0.82 ? 'f-core-3' : intensity > 0.56 ? 'f-core-2' : intensity > 0.34 ? 'f-core-1' : 'f-core-0';
+              plotZ(buf, p.sx, p.sy, p.z, coreRamp[idx], cls);
+            }
+          }
+
+          // Multi-tiered 3D parametric petal rings (Outer gold, Mid coral-rose, Inner honey blush)
+          const tiers = [
+            { count: 10, len: 2.65, width: 0.92, offset: 0.0, flareMin: 0.22, flareMax: 1.38, prefix: 'f-po-' },
+            { count: 8, len: 2.1, width: 0.82, offset: 0.32, flareMin: 0.14, flareMax: 1.08, prefix: 'f-pm-' },
+            { count: 7, len: 1.45, width: 0.68, offset: 0.68, flareMin: 0.08, flareMax: 0.78, prefix: 'f-pi-' },
+          ];
+
+          const petalRamp = '.,:;~*oO@#';
+          for (let ti = 0; ti < tiers.length; ti++) {
+            const tier = tiers[ti];
+            const tierOpen = clamp(bloomOpen * 1.15 - ti * 0.1, 0, 1);
+            const flare = tier.flareMin + (tier.flareMax - tier.flareMin) * easeOutCubic(tierOpen);
+            const pLen = tier.len * (0.42 + 0.58 * budFactor);
+            const pWid = tier.width * (0.45 + 0.55 * budFactor);
+
+            for (let pi = 0; pi < tier.count; pi++) {
+              const angle = (pi / tier.count) * Math.PI * 2 + tier.offset + (reduced ? 0 : Math.sin(t * 0.9 + pi) * 0.025);
+              const cosA = Math.cos(angle);
+              const sinA = Math.sin(angle);
+
+              for (let u = 0.08; u <= 1.0; u += 0.075) {
+                const halfW = Math.sin(u * Math.PI * 0.96) * pWid;
+                const rOut = coreR * 0.45 + u * pLen * Math.sin(flare);
+                // Cupped forward curl gives real volumetric petal concavity
+                const zCup = -(u * pLen * Math.cos(flare)) + Math.sin(u * Math.PI) * 0.34;
+                const samplesV = Math.max(1, Math.round(halfW * 4.5));
+                for (let iv = -samplesV; iv <= samplesV; iv++) {
+                  const v = samplesV > 0 ? iv / samplesV : 0;
+                  const side = v * halfW;
+                  const lx = cosA * rOut - sinA * side;
+                  const ly = sinA * rOut + cosA * side;
+                  const lz = zCup + (v * v) * 0.22;
+
+                  const [wx, wy, wz] = rotLocal(lx, ly, lz);
+                  const p = project(headX + wx, headY + wy, headZ + wz, cam);
+                  if (!p) continue;
+
+                  // Approximate 3D surface normal for moonlight + glowing core lighting
+                  const [nnx, nny, nnz] = rotLocal(
+                    cosA * Math.cos(flare) + v * 0.35 * -sinA,
+                    sinA * Math.cos(flare) + v * 0.35 * cosA,
+                    -Math.sin(flare) - u * 0.32
+                  );
+                  const moonDot = Math.max(0, nnx * MOON_LIGHT[0] + nny * MOON_LIGHT[1] + nnz * MOON_LIGHT[2]);
+                  const coreGlow = (1 - u * 0.62) * (0.35 + bloomOpen * 0.52);
+                  const lum = clamp(0.18 + moonDot * 0.48 + coreGlow * 0.62, 0, 1);
+
+                  const isEdge = Math.abs(v) > 0.85 || u > 0.93;
+                  const ch = isEdge
+                    ? (u > 0.92 ? '.' : '~')
+                    : petalRamp[clamp(Math.floor(lum * (petalRamp.length - 1)), 0, petalRamp.length - 1)];
+                  const level = lum > 0.78 ? '3' : lum > 0.52 ? '2' : lum > 0.28 ? '1' : '0';
+                  plotZ(buf, p.sx, p.sy, p.z, ch, tier.prefix + level);
+                }
+              }
+            }
+          }
+        }
+
+        // ── Layer 4: Sculpted Shaded Marigold (with dynamic blossom rim light) ─
+        function drawMarigoldLayer(buf, cam, opts) {
+          const { sprite, floatWorldY, flowerGlow } = opts;
+          const anchor = project(MARIGOLD_WORLD.x, floatWorldY, MARIGOLD_WORLD.z, cam);
+          if (!anchor) return;
+
+          const sprW = sprite.art[0].length;
+          const sprH = sprite.art.length;
+          const baseX = Math.round(anchor.sx - sprW * 0.44);
+          const baseY = Math.round(anchor.sy - sprH + 1);
+          const depth = anchor.z;
+
+          for (let r = 0; r < sprH; r++) {
+            const line = sprite.art[r];
+            const mask = sprite.col[r] || '';
+            const lastNonSpace = line.trimEnd().length - 1;
+            let c = 0;
+            while (c < line.length) {
+              if (line[c] === ' ') {
+                let end = c;
+                while (end < line.length && line[end] === ' ') end++;
+                // Clear compact interior gaps so distant horizon lines don't show inside Marigold
+                if (c > 0 && end < line.length && end - c <= 4) {
+                  for (let k = c; k < end; k++) {
+                    plotZ(buf, baseX + k, baseY + r, depth + 0.02, ' ', '');
+                  }
+                }
+                c = end;
+              } else {
+                const code = mask[c];
+                let cls = (code && MARIGOLD_COLORS[code]) || 'm-dress';
+                // Dynamic golden rim lighting on Marigold's right edge facing the blooming flower!
+                if (flowerGlow > 0.3 && c >= lastNonSpace - 2 && MARIGOLD_WARM_RIM[cls]) {
+                  cls = MARIGOLD_WARM_RIM[cls];
+                }
+                plotZ(buf, baseX + c, baseY + r, depth, line[c], cls);
+                c++;
+              }
+            }
+          }
+
+          // Return exact 3D spout tip world position for watering-can sparkle arc
+          return {
+            spoutX: MARIGOLD_WORLD.x + (baseX + 24 - anchor.sx) / anchor.scale,
+            spoutY: floatWorldY + (anchor.sy - (baseY + 12)) * CHAR_ASPECT / anchor.scale,
+            spoutZ: MARIGOLD_WORLD.z - 0.15,
+          };
+        }
+
+        // ── Layer 5: 3D Particles (Fireflies, Arc, Boom Sphere, Aura, Pollen) ─
+        function draw3DFireflies(buf, t, cam, reduced, boost) {
+          for (let i = 0; i < FIREFLIES.length; i++) {
+            const f = FIREFLIES[i];
+            const wx = reduced ? f.x : f.x + Math.sin(t * f.s + f.p) * f.ax;
+            const wy = reduced ? f.y : f.y + Math.cos(t * f.s * 1.3 + f.p * 1.2) * f.ay;
+            const wz = reduced ? f.z : f.z + Math.sin(t * f.s * 0.8 + f.p * 2.1) * f.az;
+            const p = project(wx, wy, wz, cam);
+            if (!p) continue;
+            const pulse = reduced ? 0.7 : Math.sin(t * 2.8 + f.p * 1.9);
+            if (pulse < -0.5 && !boost) continue;
+            const isNear = wz < 10.5;
+            const isMid = wz < 15;
+            const ch = pulse > 0.45 && isNear ? '*' : pulse > 0.05 || boost ? '+' : isMid ? '.' : '·';
+            const cls = isNear ? 'p-ff-n' : isMid ? 'p-ff-m' : 'p-ff-f';
+            plotZ(buf, p.sx, p.sy, p.z - 0.25, ch, cls);
+          }
+        }
+
+        function drawFloatAura(buf, floatY, u, cam) {
+          const rings = [0, 1];
+          for (let ri = 0; ri < rings.length; ri++) {
+            const phase = (u * 2.2 + ri * 0.5) % 1;
+            const r = 1.6 + phase * 1.6;
+            const y = Math.max(0.08, floatY * (0.2 + phase * 0.35));
+            const steps = 14;
+            for (let k = 0; k < steps; k++) {
+              const a = (k / steps) * Math.PI * 2 + u * 4;
+              const p = project(
+                MARIGOLD_WORLD.x + Math.cos(a) * r,
+                y,
+                MARIGOLD_WORLD.z + Math.sin(a) * r * 0.75,
+                cam
+              );
+              if (p) plotZ(buf, p.sx, p.sy, p.z, k % 2 === 0 ? '.' : '·', 'p-aura');
+            }
+          }
+        }
+
+        function draw3DCastArc(buf, u, spout, cam) {
+          const tx = FLOWER_WORLD.x;
+          const ty = 0.45;
+          const tz = FLOWER_WORLD.z;
+
+          const head = clamp(u * 1.38, 0, 1);
+          const tail = clamp((u - 0.56) * 2.3, 0, 1);
+          const count = 34;
+
+          for (let i = 0; i < count; i++) {
+            const s = (i + ((u * 7) % 1)) / count;
+            if (s > head || s < tail) continue;
+            const wx = spout.spoutX + (tx - spout.spoutX) * s;
+            const wy = spout.spoutY + (ty - spout.spoutY) * s + Math.sin(s * Math.PI) * 1.95;
+            const wz = spout.spoutZ + (tz - spout.spoutZ) * s + Math.sin(s * Math.PI * 2 + u * 10) * 0.35;
+            const p = project(wx, wy, wz, cam);
+            if (!p) continue;
+            const ch = i % 3 === 0 ? '*' : i % 3 === 1 ? '+' : '.';
+            const cls = s > 0.32 && s < 0.72 ? 'p-magic-w' : 'p-magic';
+            plotZ(buf, p.sx, p.sy, p.z - 0.3, ch, cls);
+          }
+
+          // Expanding 3D magic ripple on the soil mound once sparkles arrive
+          if (u > 0.55) {
+            const su = (u - 0.55) / 0.45;
+            const rr = 0.6 + su * 2.8;
+            for (let k = 0; k < 20; k++) {
+              const a = (k / 20) * Math.PI * 2 + su * 2.5;
+              const p = project(
+                tx + Math.cos(a) * rr,
+                0.3 + Math.sin(su * Math.PI) * 0.35,
+                tz + Math.sin(a) * rr * 0.65,
+                cam
+              );
+              if (p) plotZ(buf, p.sx, p.sy, p.z - 0.25, k % 2 === 0 ? '+' : '.', 'p-magic');
+            }
+          }
+        }
+
+        function draw3DBoom(buf, u, cam) {
+          const cx = FLOWER_WORLD.x;
+          const cy = 0.9;
+          const cz = FLOWER_WORLD.z;
+
+          // Expanding ground shockwave ring across the 3D courtyard!
+          const ringR = 0.5 + easeOutCubic(u) * 6.8;
+          const ringSteps = 32;
+          for (let i = 0; i < ringSteps; i++) {
+            const a = (i / ringSteps) * Math.PI * 2;
+            const p = project(cx + Math.cos(a) * ringR, 0.14, cz + Math.sin(a) * ringR * 0.7, cam);
+            if (p && (u < 0.85 || i % 2 === 0)) {
+              plotZ(buf, p.sx, p.sy, p.z - 0.2, u < 0.45 ? '*' : '.', 'p-ring');
+            }
+          }
+
+          // Bright white-gold core flash on initial impact
+          if (u < 0.3) {
+            const core = project(cx, cy, cz, cam);
+            if (core) {
+              plotZ(buf, core.sx, core.sy, core.z - 0.6, '#', 'p-boom-w');
+              plotZ(buf, core.sx - 1, core.sy, core.z - 0.6, '*', 'p-boom-w');
+              plotZ(buf, core.sx + 1, core.sy, core.z - 0.6, '*', 'p-boom-w');
+              plotZ(buf, core.sx, core.sy - 1, core.z - 0.6, '+', 'p-boom-w');
+              plotZ(buf, core.sx, core.sy + 1, core.z - 0.6, '+', 'p-boom-w');
+            }
+          }
+
+          // True 3D spherical particle burst with depth sorting!
+          const spread = easeOutCubic(u);
+          for (let i = 0; i < BOOM_RAYS.length; i++) {
+            const ray = BOOM_RAYS[i];
+            const dist = spread * ray.speed;
+            const wx = cx + ray.dx * dist;
+            const wy = Math.max(0.15, cy + ray.dy * dist - spread * spread * 1.1);
+            const wz = cz + ray.dz * dist;
+            const p = project(wx, wy, wz, cam);
+            if (!p) continue;
+            if (u > 0.78 && i % 2 === 0) continue;
+            const ch = u > 0.64 ? '.' : u > 0.32 ? (ray.kind === 0 ? '*' : '+') : (ray.kind === 0 ? '@' : '*');
+            const cls =
+              u < 0.24
+                ? 'p-boom-w'
+                : ray.kind === 0
+                  ? 'p-boom-g'
+                  : ray.kind === 1
+                    ? 'p-boom-r'
+                    : 'p-magic';
+            plotZ(buf, p.sx, p.sy, p.z - 0.15, ch, cls);
+          }
+        }
+
+        function drawBloomPollen(buf, t, cam, reduced, intensity) {
+          const count = 14;
+          for (let i = 0; i < count; i++) {
+            const phase = reduced ? i * 0.45 : t * 0.55 + i * 0.72;
+            const a = phase * 1.4 + i * 2.1;
+            const r = 2.6 + (i % 3) * 1.15;
+            const wx = FLOWER_WORLD.x + Math.cos(a) * r;
+            const wy = 4.6 + Math.sin(phase * 1.1) * 2.6 + (i % 4) * 0.45;
+            const wz = FLOWER_WORLD.z + Math.sin(a) * r * 0.8;
+            const p = project(wx, wy, wz, cam);
+            if (!p) continue;
+            if (intensity < 0.5 && i % 2 === 1) continue;
+            const ch = i % 4 === 0 ? '*' : i % 3 === 0 ? '+' : i % 5 === 0 ? '~' : '.';
+            const cls = i % 5 === 0 ? 'p-petal' : i % 2 === 0 ? 'p-pollen' : 'p-magic-w';
+            plotZ(buf, p.sx, p.sy, p.z - 0.1, ch, cls);
+          }
+        }
+
+        // ── Layer 6: Wish Typography Above the 3D Blossom ───────────────────
+        function drawWishText(buf, name, typedCount, showCursor, flourish) {
+          const prefix = 'Happy Birthday, ';
+          const full = prefix + name + '!';
+          const shown = full.slice(0, clamp(typedCount, 0, full.length));
+          const anchorX = 68;
+          const startX = clamp(Math.round(anchorX - full.length / 2), 2, W - full.length - 2);
+
+          // Soft dark backing margin right behind letters for crystal contrast over stars
+          for (let x = startX - 1; x <= startX + full.length; x++) {
+            plotOverlay(buf, x, WISH_Y, ' ', '');
+          }
+          for (let i = 0; i < shown.length; i++) {
+            const cls = i >= prefix.length && i < full.length - 1 ? 't-wish-accent' : 't-wish';
+            plotOverlay(buf, startX + i, WISH_Y, shown[i], cls);
+          }
+          if (showCursor && typedCount < full.length) {
+            plotOverlay(buf, startX + shown.length, WISH_Y, '_', 't-cursor');
+          }
+          if (flourish) {
+            if (startX - 2 >= 1) plotOverlay(buf, startX - 2, WISH_Y, '*', 't-flourish');
+            if (startX + full.length + 1 < W - 1) {
+              plotOverlay(buf, startX + full.length + 1, WISH_Y, '*', 't-flourish');
+            }
+            const midX = startX + Math.floor(full.length / 2);
+            const deco = '~ · * · ~';
+            for (let i = 0; i < deco.length; i++) {
+              if (deco[i] !== ' ') {
+                plotOverlay(buf, midX - 4 + i, WISH_Y + 1, deco[i], 't-flourish');
+              }
+            }
+          }
+        }
+
+        // ── Timeline phases ({ start, end, draw }) ──────────────────────────
+        const TIMELINE = [
+          {
+            name: 'idle',
+            start: 0.0,
+            end: 1.8,
+            draw(buf, t, _u, name, cam) {
+              drawSkyLayer(buf, t, cam, false);
+              drawGardenLayer(buf, t, cam, {
+                soilGlow: 0,
+                flowerGlow: 0,
+                bloomPos: FLOWER_WORLD,
+                marigoldShadow: { x: MARIGOLD_WORLD.x, z: MARIGOLD_WORLD.z, rx: 2.8, rz: 1.25 },
+                reduced: false,
+              });
+              const blink = t > 0.85 && t < 1.08;
+              drawMarigoldLayer(buf, cam, {
+                sprite: blink ? MARIGOLD_BLINK : MARIGOLD_IDLE,
+                floatWorldY: 0,
+                flowerGlow: 0,
+              });
+              drawForegroundFerns(buf, t, cam, false);
+              draw3DFireflies(buf, t, cam, false, false);
+              void name;
+            },
+          },
+          {
+            name: 'float',
+            start: 1.8,
+            end: 3.1,
+            draw(buf, t, u, _name, cam) {
+              // Rising 3 rows in world units (~1.5 world Y ≈ 3 screen rows at z=9.5!)
+              const rise = easeOutCubic(u / 0.72) * 1.85;
+              const bob = u > 0.6 ? Math.sin((u - 0.6) * Math.PI * 3.2) * 0.28 : 0;
+              const floatY = rise + bob;
+              const shScale = 1 - clamp(floatY / 2.6, 0, 0.62);
+
+              drawSkyLayer(buf, t, cam, false);
+              drawGardenLayer(buf, t, cam, {
+                soilGlow: 0,
+                flowerGlow: 0,
+                bloomPos: FLOWER_WORLD,
+                marigoldShadow: {
+                  x: MARIGOLD_WORLD.x,
+                  z: MARIGOLD_WORLD.z,
+                  rx: 2.8 * shScale,
+                  rz: 1.25 * shScale,
+                },
+                reduced: false,
+              });
+              drawFloatAura(buf, floatY, u, cam);
+              drawMarigoldLayer(buf, cam, {
+                sprite: MARIGOLD_FLOAT,
+                floatWorldY: floatY,
+                flowerGlow: 0,
+              });
+              drawForegroundFerns(buf, t, cam, false);
+              draw3DFireflies(buf, t, cam, false, false);
+            },
+          },
+          {
+            name: 'cast',
+            start: 3.1,
+            end: 4.8,
+            draw(buf, t, u, _name, cam) {
+              const floatY = 1.85 + Math.sin(t * 2.8) * 0.24;
+              const soilGlow = u > 0.55 ? (u - 0.55) / 0.45 : 0;
+              drawSkyLayer(buf, t, cam, false);
+              drawGardenLayer(buf, t, cam, {
+                soilGlow,
+                flowerGlow: soilGlow * 0.4,
+                bloomPos: FLOWER_WORLD,
+                marigoldShadow: { x: MARIGOLD_WORLD.x, z: MARIGOLD_WORLD.z, rx: 1.15, rz: 0.55 },
+                reduced: false,
+              });
+              drawFloatAura(buf, floatY, u, cam);
+              const spout = drawMarigoldLayer(buf, cam, {
+                sprite: MARIGOLD_CAST,
+                floatWorldY: floatY,
+                flowerGlow: soilGlow * 0.4,
+              });
+              if (spout) draw3DCastArc(buf, u, spout, cam);
+              drawForegroundFerns(buf, t, cam, false);
+              draw3DFireflies(buf, t, cam, false, false);
+            },
+          },
+          {
+            name: 'boom',
+            start: 4.8,
+            end: 5.7,
+            draw(buf, t, u, _name, cam) {
+              const floatY = 1.9 + Math.sin(t * 2.6) * 0.2;
+              const flashGlow = 1.25 - u * 0.55;
+              drawSkyLayer(buf, t, cam, false);
+              drawGardenLayer(buf, t, cam, {
+                soilGlow: flashGlow,
+                flowerGlow: flashGlow,
+                bloomPos: FLOWER_WORLD,
+                marigoldShadow: { x: MARIGOLD_WORLD.x, z: MARIGOLD_WORLD.z, rx: 1.12, rz: 0.52 },
+                reduced: false,
+              });
+              drawMarigoldLayer(buf, cam, {
+                sprite: MARIGOLD_SMILE,
+                floatWorldY: floatY,
+                flowerGlow: flashGlow,
+              });
+              if (u > 0.45) {
+                draw3DBirthdayFlower(buf, {
+                  progress: (u - 0.45) * 0.14,
+                  t,
+                  cam,
+                  reduced: false,
+                  bloomGlow: 0.2,
+                });
+              }
+              draw3DBoom(buf, u, cam);
+              drawForegroundFerns(buf, t, cam, false);
+              draw3DFireflies(buf, t, cam, false, true);
+            },
+          },
+          {
+            name: 'grow',
+            start: 5.7,
+            end: 8.2,
+            draw(buf, t, u, _name, cam) {
+              const floatY = 1.85 + Math.sin(t * 2.2) * 0.24;
+              const bloomGlow = clamp((u - 0.35) * 1.45, 0.15, 1.0);
+              drawSkyLayer(buf, t, cam, false);
+              drawGardenLayer(buf, t, cam, {
+                soilGlow: Math.max(0, 0.65 - u * 0.5),
+                flowerGlow: bloomGlow,
+                bloomPos: FLOWER_WORLD,
+                marigoldShadow: { x: MARIGOLD_WORLD.x, z: MARIGOLD_WORLD.z, rx: 1.15, rz: 0.54 },
+                reduced: false,
+              });
+              draw3DBirthdayFlower(buf, {
+                progress: 0.08 + u * 0.92,
+                t,
+                cam,
+                reduced: false,
+                bloomGlow,
+              });
+              drawMarigoldLayer(buf, cam, {
+                sprite: MARIGOLD_SMILE,
+                floatWorldY: floatY,
+                flowerGlow: bloomGlow,
+              });
+              if (u > 0.55) drawBloomPollen(buf, t, cam, false, (u - 0.55) / 0.45);
+              drawForegroundFerns(buf, t, cam, false);
+              draw3DFireflies(buf, t, cam, false, false);
+            },
+          },
+          {
+            name: 'wish',
+            start: 8.2,
+            end: 10.3,
+            draw(buf, t, u, name, cam) {
+              const floatY = 1.82 + Math.sin(t * 1.9) * 0.26;
+              drawSkyLayer(buf, t, cam, false);
+              drawGardenLayer(buf, t, cam, {
+                soilGlow: 0.25,
+                flowerGlow: 1.0,
+                bloomPos: FLOWER_WORLD,
+                marigoldShadow: { x: MARIGOLD_WORLD.x, z: MARIGOLD_WORLD.z, rx: 1.18, rz: 0.56 },
+                reduced: false,
+              });
+              draw3DBirthdayFlower(buf, {
+                progress: 1.0,
+                t,
+                cam,
+                reduced: false,
+                bloomGlow: 1.0,
+              });
+              drawMarigoldLayer(buf, cam, {
+                sprite: MARIGOLD_SMILE,
+                floatWorldY: floatY,
+                flowerGlow: 1.0,
+              });
+              drawBloomPollen(buf, t, cam, false, 1.0);
+              drawForegroundFerns(buf, t, cam, false);
+              draw3DFireflies(buf, t, cam, false, true);
+
+              const fullLen = ('Happy Birthday, ' + name + '!').length;
+              const typed = Math.ceil(easeOutCubic(clamp(u / 0.85, 0, 1)) * fullLen);
+              const cursorBlink = Math.floor(t * 3.5) % 2 === 0;
+              drawWishText(buf, name, typed, cursorBlink, u > 0.9);
+            },
+          },
+          {
+            name: 'hold',
+            start: 10.3,
+            end: Infinity,
+            draw(buf, t, _u, name, cam) {
+              const floatY = 1.78 + Math.sin(t * 1.65) * 0.28;
+              drawSkyLayer(buf, t, cam, false);
+              drawGardenLayer(buf, t, cam, {
+                soilGlow: 0.22,
+                flowerGlow: 0.95 + Math.sin(t * 1.4) * 0.12,
+                bloomPos: FLOWER_WORLD,
+                marigoldShadow: { x: MARIGOLD_WORLD.x, z: MARIGOLD_WORLD.z, rx: 1.18, rz: 0.56 },
+                reduced: false,
+              });
+              draw3DBirthdayFlower(buf, {
+                progress: 1.0,
+                t,
+                cam,
+                reduced: false,
+                bloomGlow: 1.0,
+              });
+              drawMarigoldLayer(buf, cam, {
+                sprite: MARIGOLD_SMILE,
+                floatWorldY: floatY,
+                flowerGlow: 0.95,
+              });
+              drawBloomPollen(buf, t, cam, false, 1.0);
+              drawForegroundFerns(buf, t, cam, false);
+              draw3DFireflies(buf, t, cam, false, false);
+
+              const fullLen = ('Happy Birthday, ' + name + '!').length;
+              drawWishText(buf, name, fullLen, false, true);
+            },
+          },
+        ];
+
+        function drawReducedFinalScene(buf, name) {
+          const cam = { x: 0, y: CAM_BASE_Y, z: 0 };
+          drawSkyLayer(buf, 0, cam, true);
+          drawGardenLayer(buf, 0, cam, {
+            soilGlow: 0.25,
+            flowerGlow: 1.0,
+            bloomPos: FLOWER_WORLD,
+            marigoldShadow: { x: MARIGOLD_WORLD.x, z: MARIGOLD_WORLD.z, rx: 1.18, rz: 0.56 },
+            reduced: true,
+          });
+          draw3DBirthdayFlower(buf, {
+            progress: 1.0,
+            t: 0,
+            cam,
+            reduced: true,
+            bloomGlow: 1.0,
+          });
+          drawMarigoldLayer(buf, cam, {
+            sprite: MARIGOLD_SMILE,
+            floatWorldY: 1.75,
+            flowerGlow: 1.0,
+          });
+          drawBloomPollen(buf, 0, cam, true, 1.0);
+          drawForegroundFerns(buf, 0, cam, true);
+          draw3DFireflies(buf, 0, cam, true, true);
+          drawWishText(buf, name, ('Happy Birthday, ' + name + '!').length, false, true);
+        }
+
+        // ── DOM, Parallax Camera & Viewport Scaling ─────────────────────────
+        const sceneEl = document.getElementById('scene');
+        const viewportEl = document.getElementById('viewport');
+        const stageWrapEl = document.getElementById('stage-wrap');
+        const hintEl = document.getElementById('hint');
+        const motionQuery = window.matchMedia
+          ? window.matchMedia('(prefers-reduced-motion: reduce)')
+          : null;
+
+        let currentName = getNameFromHash();
+        let rafId = 0;
+        let startTime = 0;
+        let lastFrameTime = -FRAME_MS;
+
+        // Subtle smooth pointer parallax so the 3D scene breathes with depth
+        let targetCamX = 0;
+        let targetCamY = CAM_BASE_Y;
+        let camX = 0;
+        let camY = CAM_BASE_Y;
+        let hasPointer = false;
+
+        function isReducedMotion() {
+          return Boolean(motionQuery && motionQuery.matches);
+        }
+
+        function updateHint() {
+          hintEl.textContent = isReducedMotion()
+            ? 'Still view · reduced motion'
+            : 'Tap or press Space to replay · Move pointer to look around';
+        }
+
+        function measureCharMetrics(testSize) {
+          const probe = document.createElement('span');
+          probe.className = 'probe';
+          probe.style.fontSize = testSize + 'px';
+          probe.textContent = 'M'.repeat(W);
+          document.body.appendChild(probe);
+          const rect = probe.getBoundingClientRect();
+          document.body.removeChild(probe);
+          return {
+            charW: rect.width / W / testSize,
+            lineH: rect.height / testSize,
+          };
+        }
+
+        function fitFontToViewport() {
+          const metrics = measureCharMetrics(20);
+          const vw = (window.visualViewport && window.visualViewport.width) || window.innerWidth;
+          const vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+          const hintH = hintEl.getBoundingClientRect().height || 18;
+
+          const padX = 20;
+          const padY = 28 + hintH;
+          const availW = Math.max(200, vw - padX);
+          const availH = Math.max(160, vh - padY);
+
+          const totalEmW = W * metrics.charW + 1.75;
+          const totalEmH = H * metrics.lineH + 1.45;
+
+          const sizeW = availW / totalEmW;
+          const sizeH = availH / totalEmH;
+          const fontSize = clamp(Math.floor(Math.min(sizeW, sizeH) * 10) / 10, 4.5, 19);
+          sceneEl.style.fontSize = fontSize + 'px';
+          stageWrapEl.style.fontSize = fontSize + 'px';
+        }
+
+        function renderFrame(elapsedSec) {
+          const buf = createBuffer();
+          if (isReducedMotion()) {
+            drawReducedFinalScene(buf, currentName);
+          } else {
+            // Subtle autonomous camera sway when pointer isn't steering
+            if (!hasPointer) {
+              targetCamX = Math.sin(elapsedSec * 0.38) * 1.15;
+              targetCamY = CAM_BASE_Y + Math.cos(elapsedSec * 0.29) * 0.22;
+            }
+            camX += (targetCamX - camX) * 0.14;
+            camY += (targetCamY - camY) * 0.14;
+            const cam = { x: camX, y: camY, z: 0 };
+
+            let phase = TIMELINE[TIMELINE.length - 1];
+            for (let i = 0; i < TIMELINE.length; i++) {
+              const p = TIMELINE[i];
+              if (elapsedSec >= p.start && elapsedSec < p.end) {
+                phase = p;
+                break;
+              }
+            }
+            const dur = phase.end === Infinity ? 1 : Math.max(0.001, phase.end - phase.start);
+            const u = phase.end === Infinity ? 0 : clamp((elapsedSec - phase.start) / dur, 0, 1);
+            phase.draw(buf, elapsedSec, u, currentName, cam);
+          }
+          sceneEl.innerHTML = renderBufferToHtml(buf);
+        }
+
+        function tick(now) {
+          if (isReducedMotion()) {
+            stopLoop();
+            renderFrame(0);
+            return;
+          }
+          if (now - lastFrameTime >= FRAME_MS - 1) {
+            lastFrameTime = now;
+            renderFrame((now - startTime) / 1000);
+          }
+          rafId = window.requestAnimationFrame(tick);
+        }
+
+        function stopLoop() {
+          if (rafId) {
+            window.cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+        }
+
+        function replay() {
+          currentName = getNameFromHash();
+          stopLoop();
+          if (isReducedMotion()) {
+            renderFrame(0);
+            return;
+          }
+          startTime = performance.now();
+          lastFrameTime = startTime - FRAME_MS;
+          renderFrame(0);
+          rafId = window.requestAnimationFrame(tick);
+        }
+
+        // ── Event wiring ────────────────────────────────────────────────────
+        viewportEl.addEventListener('click', replay);
+
+        viewportEl.addEventListener('pointermove', function (e) {
+          if (isReducedMotion() || e.pointerType === 'touch') return;
+          const nx = e.clientX / Math.max(1, window.innerWidth) - 0.5;
+          const ny = e.clientY / Math.max(1, window.innerHeight) - 0.5;
+          hasPointer = true;
+          targetCamX = nx * 3.8;
+          targetCamY = CAM_BASE_Y - ny * 0.95;
+        });
+
+        viewportEl.addEventListener('pointerleave', function () {
+          hasPointer = false;
+        });
+
+        window.addEventListener('keydown', function (e) {
+          if (e.code === 'Space' || e.key === ' ') {
+            e.preventDefault();
+            replay();
+          } else if (e.key === 'Enter' && document.activeElement === viewportEl) {
+            e.preventDefault();
+            replay();
+          }
+        });
+
+        window.addEventListener('hashchange', function () {
+          currentName = getNameFromHash();
+          if (isReducedMotion()) {
+            renderFrame(0);
+          }
+        });
+
+        window.addEventListener('resize', fitFontToViewport);
+        window.addEventListener('orientationchange', fitFontToViewport);
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener('resize', fitFontToViewport);
+        }
+        if (motionQuery) {
+          const onMotionChange = function () {
+            updateHint();
+            if (isReducedMotion()) {
+              stopLoop();
+              renderFrame(0);
+            } else {
+              replay();
+            }
+          };
+          if (typeof motionQuery.addEventListener === 'function') {
+            motionQuery.addEventListener('change', onMotionChange);
+          } else if (typeof motionQuery.addListener === 'function') {
+            motionQuery.addListener(onMotionChange);
+          }
+        }
+
+        // ── Boot ────────────────────────────────────────────────────────────
+        updateHint();
+        fitFontToViewport();
+        replay();
+      })();
+    </script>
+  </body>
+</html>
